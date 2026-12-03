@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: diario_senai_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-diario_senai}
+      POSTGRES_USER: ${POSTGRES_USER:-diario_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-diario_app} -d ${POSTGRES_DB:-diario_senai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - diario_internal
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: diario_senai_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-diario_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-diario_senai}
+    ports:
+      # Bind restrito a localhost (somente o Nginx local acessa o container)
+      - "127.0.0.1:${PORT:-3001}:3001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - diario_internal
+
+volumes:
+  pgdata:
+
+networks:
+  diario_internal:
+    driver: bridge
