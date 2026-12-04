@@ -2,7 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   BarChart3,
   ClipboardCheck,
+  Award,
   BookOpen,
+  FileWarning,
   Users,
   Server,
   Download,
@@ -29,13 +31,24 @@ import {
   loadAttendance,
   saveAttendanceBatch,
   loadGrades,
-  saveGrade,
+  createAssessment,
+  updateAssessment,
+  deleteAssessment,
+  copyAssessments,
+  saveAssessmentScore,
+  importGradesBatch,
+  loadOccurrences,
+  createOccurrence,
+  updateOccurrence,
+  deleteOccurrence,
   getBackupDownloadUrl,
 } from './services/diarioService';
 import LoginView from './components/LoginView';
 import DashboardView from './components/DashboardView';
 import AttendanceView from './components/AttendanceView';
+import GradesView from './components/GradesView';
 import LessonPlanView from './components/LessonPlanView';
+import OccurrencesView from './components/OccurrencesView';
 import StudentsView from './components/StudentsView';
 
 const validateStrongPassword = (pwd) => {
@@ -67,7 +80,14 @@ const App = () => {
   const [students, setStudents] = useState([]);
   const [allUcLessons, setAllUcLessons] = useState({});
   const [attendanceMap, setAttendanceMap] = useState({});
-  const [gradesMap, setGradesMap] = useState({});
+  const [gradesBundle, setGradesBundle] = useState({
+    assessments: [],
+    scores: {},
+    finalGrades: {},
+    data: {},
+  });
+  const [occurrences, setOccurrences] = useState([]);
+  const [occurrenceIntent, setOccurrenceIntent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -126,16 +146,18 @@ const App = () => {
     setLoading(true);
     setApiError('');
     try {
-      const [studentsRes, lessonsByUc, attMap, grMap] = await Promise.all([
+      const [studentsRes, lessonsByUc, attMap, grBundle, occList] = await Promise.all([
         loadStudents(turmaId),
         loadAllTurmaLessons(turmaId, semestre),
         loadAttendance(turmaId, currentUc.codigo, semestre),
         loadGrades(turmaId, currentUc.codigo, semestre),
+        loadOccurrences(turmaId, semestre),
       ]);
       setStudents(studentsRes.data);
       setAllUcLessons(lessonsByUc);
       setAttendanceMap(attMap);
-      setGradesMap(grMap);
+      setGradesBundle(grBundle);
+      setOccurrences(occList);
     } catch (err) {
       if (!handleAuthError(err)) {
         setApiError(err.message || 'Erro ao carregar dados do servidor.');
@@ -165,21 +187,145 @@ const App = () => {
     }
   };
 
-  const handleSaveGrade = async (alunoId, nota) => {
+  const handleCreateAssessment = async (payload) => {
     try {
-      const updatedMap = await saveGrade({
+      const updated = await createAssessment({
         turmaId,
         ucCodigo: currentUc.codigo,
         semestre,
+        ...payload,
+      });
+      setGradesBundle(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleUpdateAssessment = async (id, payload) => {
+    try {
+      const updated = await updateAssessment(id, {
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        ...payload,
+      });
+      setGradesBundle(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleDeleteAssessment = async (id) => {
+    try {
+      const updated = await deleteAssessment({
+        id,
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+      });
+      setGradesBundle(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleCopyAssessments = async (source) => {
+    try {
+      const updated = await copyAssessments({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        ...source,
+      });
+      setGradesBundle(updated);
+      return updated;
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleSaveAssessmentScore = async (avaliacaoId, alunoId, nota) => {
+    try {
+      const updated = await saveAssessmentScore({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        avaliacaoId,
         alunoId,
         nota,
       });
-      setGradesMap(updatedMap);
+      setGradesBundle(updated);
     } catch (err) {
-      if (!handleAuthError(err)) {
-        setApiError(err.message || 'Erro ao salvar nota.');
-      }
+      handleAuthError(err);
+      throw err;
     }
+  };
+
+  const handleImportGrades = async (entries) => {
+    try {
+      const updated = await importGradesBatch({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        entries,
+      });
+      setGradesBundle(updated);
+      return updated;
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleCreateOccurrence = async (payload) => {
+    try {
+      const updated = await createOccurrence({
+        turmaId,
+        semestre,
+        ...payload,
+      });
+      setOccurrences(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleUpdateOccurrence = async (id, payload) => {
+    try {
+      const updated = await updateOccurrence(id, {
+        turmaId,
+        semestre,
+        ...payload,
+      });
+      setOccurrences(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleDeleteOccurrence = async (id) => {
+    try {
+      const updated = await deleteOccurrence({
+        id,
+        turmaId,
+        semestre,
+      });
+      setOccurrences(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleOpenOccurrenceShortcut = (intent) => {
+    setOccurrenceIntent(intent);
+    setActiveTab('occurrences');
   };
 
   const handleSaveLesson = async (lesson) => {
@@ -458,7 +604,7 @@ const App = () => {
     <div className="min-h-screen bg-senai-surface dark:bg-senai-dark flex flex-col transition-colors">
       {/* Faixa Institucional Superior SENAI-SP */}
       <div className="bg-senai-dark text-neutral-300 border-b-2 border-senai-red">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-2 font-semibold tracking-wide uppercase">
             <span className="inline-block w-2 h-2 bg-senai-red rounded-[1px]" />
             <span className="text-white font-bold">SENAI-SP</span>
@@ -535,7 +681,7 @@ const App = () => {
 
       {/* Cabeçalho Principal SENAI-SP */}
       <header className="bg-white dark:bg-senai-charcoal border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <img
               src="/senai_logo.png"
@@ -586,13 +732,15 @@ const App = () => {
 
         {/* Barra de Navegação + Seletor de UC */}
         <div className="border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-senai-dark/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
             {/* Abas principais com filete vermelho SENAI */}
-            <nav className="flex flex-wrap gap-1 -mb-px">
+            <nav className="flex flex-wrap lg:flex-nowrap gap-0.5 -mb-px">
               {[
                 { id: 'dashboard', label: 'Carga Horária', icon: BarChart3 },
                 { id: 'attendance', label: 'Chamada', icon: ClipboardCheck },
+                { id: 'grades', label: 'Notas', icon: Award },
                 { id: 'lessons', label: 'Conteúdos', icon: BookOpen },
+                { id: 'occurrences', label: 'Ocorrências', icon: FileWarning },
                 { id: 'students', label: 'Alunos', icon: Users },
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -602,13 +750,13 @@ const App = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-1.5 px-4 py-3 text-xs font-extrabold uppercase tracking-wide border-b-[3px] transition-all ${
+                    className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-3 text-[11px] xl:text-xs font-extrabold uppercase tracking-wide whitespace-nowrap border-b-[3px] transition-all ${
                       active
                         ? 'border-senai-red text-senai-red bg-white dark:bg-senai-charcoal'
                         : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-neutral-800/40'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
                     {tab.label}
                   </button>
                 );
@@ -616,22 +764,26 @@ const App = () => {
             </nav>
 
             {/* Seletor rápido de UC */}
-            <div className="flex flex-wrap items-center gap-1.5 py-2">
-              <span className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider mr-1">
-                Unidade Curricular:
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-1 py-2 shrink-0">
+              <span
+                title="Unidade Curricular"
+                className="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider mr-0.5 whitespace-nowrap"
+              >
+                <span className="hidden 2xl:inline">Unidade Curricular:</span>
+                <span className="2xl:hidden">UC:</span>
               </span>
               {turmaUcs.map((ucItem) => (
                 <button
                   key={ucItem.codigo}
                   type="button"
                   onClick={() => setSelectedUcCode(ucItem.codigo)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold transition-all ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold whitespace-nowrap transition-all ${
                     currentUc.codigo === ucItem.codigo
                       ? 'bg-senai-dark dark:bg-senai-red text-white shadow-sm'
                       : 'bg-white dark:bg-senai-charcoal text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:border-senai-red'
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${ucItem.cor}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${ucItem.cor}`} />
                   {ucItem.codigo}
                 </button>
               ))}
@@ -641,7 +793,7 @@ const App = () => {
       </header>
 
       {/* Conteúdo Principal */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
         {apiError && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-senai-red-dark dark:text-red-300 font-semibold flex items-center justify-between gap-2">
             <span>{apiError}</span>
@@ -681,9 +833,29 @@ const App = () => {
                 students={students}
                 lessons={currentLessons}
                 attendanceMap={attendanceMap}
-                gradesMap={gradesMap}
+                gradesMap={gradesBundle.data}
+                occurrences={occurrences}
                 onSaveAttendanceBatch={handleSaveAttendanceBatch}
-                onSaveGrade={handleSaveGrade}
+                onOpenGradesTab={() => setActiveTab('grades')}
+                onQuickOccurrence={handleOpenOccurrenceShortcut}
+              />
+            )}
+
+            {activeTab === 'grades' && (
+              <GradesView
+                turma={turma}
+                uc={currentUc}
+                semestre={semestre}
+                students={students}
+                lessons={currentLessons}
+                attendanceMap={attendanceMap}
+                gradesBundle={gradesBundle}
+                onCreateAssessment={handleCreateAssessment}
+                onUpdateAssessment={handleUpdateAssessment}
+                onDeleteAssessment={handleDeleteAssessment}
+                onCopyAssessments={handleCopyAssessments}
+                onSaveScore={handleSaveAssessmentScore}
+                onImportGrades={handleImportGrades}
               />
             )}
 
@@ -698,6 +870,21 @@ const App = () => {
               />
             )}
 
+            {activeTab === 'occurrences' && (
+              <OccurrencesView
+                turma={turma}
+                uc={currentUc}
+                semestre={semestre}
+                students={students}
+                occurrences={occurrences}
+                initialIntent={occurrenceIntent}
+                onClearInitialIntent={() => setOccurrenceIntent(null)}
+                onCreateOccurrence={handleCreateOccurrence}
+                onUpdateOccurrence={handleUpdateOccurrence}
+                onDeleteOccurrence={handleDeleteOccurrence}
+              />
+            )}
+
             {activeTab === 'students' && (
               <StudentsView
                 turma={turma}
@@ -705,9 +892,11 @@ const App = () => {
                 students={students}
                 lessons={currentLessons}
                 attendanceMap={attendanceMap}
+                occurrences={occurrences}
                 onSaveStudent={handleSaveStudent}
                 onRemoveStudent={handleRemoveStudent}
                 onImportStudents={handleImportStudents}
+                onOpenStudentOccurrences={handleOpenOccurrenceShortcut}
               />
             )}
           </>
@@ -716,7 +905,7 @@ const App = () => {
 
       {/* Rodapé Institucional SENAI-SP */}
       <footer className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-senai-charcoal mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
           <div className="flex items-center gap-2">
             <span className="font-black text-senai-red">SENAI-SP</span>
             <span>·</span>

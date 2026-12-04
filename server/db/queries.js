@@ -111,8 +111,73 @@ export const getGradesMap = async (turmaId, ucCodigo, semestre) => {
   const map = {};
   for (const r of rows) {
     if (r.nota !== null && r.nota !== undefined) {
-      map[r.aluno_id] = String(Number(r.nota));
+      map[r.aluno_id] = String(Math.round(Number(r.nota)));
     }
   }
   return map;
+};
+
+export const getGradesBundle = async (turmaId, ucCodigo, semestre) => {
+  const [assessmentsRes, scoresRes] = await Promise.all([
+    query(
+      `SELECT id, turma_id, uc_codigo, semestre, nome, tipo, peso, data, descricao, ordem
+       FROM diario_avaliacoes
+       WHERE turma_id = $1 AND uc_codigo = $2 AND semestre = $3
+       ORDER BY ordem ASC, created_at ASC`,
+      [turmaId, ucCodigo, semestre],
+    ),
+    query(
+      `SELECT avaliacao_id, aluno_id, nota
+       FROM diario_avaliacao_notas
+       WHERE turma_id = $1 AND uc_codigo = $2 AND semestre = $3`,
+      [turmaId, ucCodigo, semestre],
+    ),
+  ]);
+
+  const assessments = assessmentsRes.rows.map((a) => ({
+    ...a,
+    peso: Number(a.peso),
+    ordem: Number(a.ordem),
+  }));
+
+  const weightByAssessment = new Map(assessments.map((a) => [a.id, a.peso]));
+  const scores = {};
+  const accByStudent = new Map();
+
+  for (const r of scoresRes.rows) {
+    const peso = weightByAssessment.get(r.avaliacao_id);
+    if (peso === undefined) continue;
+    const notaNum = Number(r.nota);
+    scores[`${r.avaliacao_id}__${r.aluno_id}`] = String(notaNum);
+
+    const acc = accByStudent.get(r.aluno_id) || { weightedSum: 0, weightTotal: 0, gradedCount: 0 };
+    acc.weightedSum += notaNum * peso;
+    acc.weightTotal += peso;
+    acc.gradedCount += 1;
+    accByStudent.set(r.aluno_id, acc);
+  }
+
+  const totalCount = assessments.length;
+  const finalGrades = {};
+  const data = {};
+
+  if (totalCount > 0) {
+    for (const [alunoId, acc] of accByStudent.entries()) {
+      if (acc.weightTotal > 0) {
+        const final = Math.round(acc.weightedSum / acc.weightTotal);
+        finalGrades[alunoId] = { final, gradedCount: acc.gradedCount, totalCount };
+        data[alunoId] = String(final);
+      }
+    }
+  } else {
+    // Fallback para notas legadas quando nenhuma avaliação ponderada foi cadastrada ainda
+    const legacy = await getGradesMap(turmaId, ucCodigo, semestre);
+    for (const [alunoId, val] of Object.entries(legacy)) {
+      const final = Math.round(Number(val));
+      finalGrades[alunoId] = { final, gradedCount: 1, totalCount: 1 };
+      data[alunoId] = String(final);
+    }
+  }
+
+  return { assessments, scores, finalGrades, data };
 };

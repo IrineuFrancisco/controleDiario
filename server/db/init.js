@@ -109,6 +109,60 @@ export const initDatabase = async () => {
 
     CREATE INDEX IF NOT EXISTS idx_diario_notas_uc
       ON diario_notas (turma_id, uc_codigo, semestre);
+
+    CREATE TABLE IF NOT EXISTS diario_avaliacoes (
+      id TEXT PRIMARY KEY,
+      turma_id TEXT NOT NULL,
+      uc_codigo TEXT NOT NULL,
+      semestre INTEGER NOT NULL,
+      nome TEXT NOT NULL,
+      tipo TEXT NOT NULL DEFAULT 'Avaliação',
+      peso NUMERIC(6,2) NOT NULL DEFAULT 1,
+      data TEXT NOT NULL DEFAULT '',
+      descricao TEXT NOT NULL DEFAULT '',
+      ordem INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_diario_avaliacoes_uc
+      ON diario_avaliacoes (turma_id, uc_codigo, semestre, ordem);
+
+    CREATE TABLE IF NOT EXISTS diario_avaliacao_notas (
+      id TEXT PRIMARY KEY,
+      avaliacao_id TEXT NOT NULL REFERENCES diario_avaliacoes(id) ON DELETE CASCADE,
+      aluno_id TEXT NOT NULL REFERENCES diario_alunos(id) ON DELETE CASCADE,
+      turma_id TEXT NOT NULL,
+      uc_codigo TEXT NOT NULL,
+      semestre INTEGER NOT NULL,
+      nota NUMERIC(5,2) NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_diario_avaliacao_notas_uc
+      ON diario_avaliacao_notas (turma_id, uc_codigo, semestre);
+
+    CREATE TABLE IF NOT EXISTS diario_ocorrencias (
+      id TEXT PRIMARY KEY,
+      turma_id TEXT NOT NULL,
+      semestre INTEGER NOT NULL,
+      uc_codigo TEXT NOT NULL DEFAULT '',
+      tipo TEXT NOT NULL,
+      aluno_id TEXT REFERENCES diario_alunos(id) ON DELETE CASCADE,
+      data TEXT NOT NULL,
+      horario TEXT NOT NULL DEFAULT '',
+      categoria TEXT NOT NULL DEFAULT 'Comunicação Geral',
+      titulo TEXT NOT NULL,
+      descricao TEXT NOT NULL DEFAULT '',
+      registrado_por TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_diario_ocorrencias_turma
+      ON diario_ocorrencias (turma_id, semestre, data DESC);
+    CREATE INDEX IF NOT EXISTS idx_diario_ocorrencias_aluno
+      ON diario_ocorrencias (aluno_id, data DESC);
   `);
 
   // Seed inicial de instrutores caso a tabela esteja vazia

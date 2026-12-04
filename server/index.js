@@ -17,6 +17,7 @@ import studentsRoutes from './routes/students.js';
 import lessonsRoutes from './routes/lessons.js';
 import attendanceRoutes from './routes/attendance.js';
 import gradesRoutes from './routes/grades.js';
+import occurrencesRoutes from './routes/occurrences.js';
 import backupRoutes from './routes/backup.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -81,6 +82,7 @@ app.use('/api/students', requireAuth, requirePasswordChanged, studentsRoutes);
 app.use('/api/lessons', requireAuth, requirePasswordChanged, lessonsRoutes);
 app.use('/api/attendance', requireAuth, requirePasswordChanged, attendanceRoutes);
 app.use('/api/grades', requireAuth, requirePasswordChanged, gradesRoutes);
+app.use('/api/occurrences', requireAuth, requirePasswordChanged, occurrencesRoutes);
 app.use('/api/backup', requireAuth, requirePasswordChanged, backupRoutes);
 
 // 404 para rotas /api/* desconhecidas

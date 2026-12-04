@@ -8,29 +8,38 @@ const router = Router();
 // Exporta backup estruturado em JSON (excluindo hashes de senha e tokens)
 router.get('/', async (req, res, next) => {
   try {
-    const [alunos, aulas, chamadas, notas] = await Promise.all([
+    const [alunos, aulas, chamadas, notas, avaliacoes, avaliacaoNotas, ocorrencias] = await Promise.all([
       query('SELECT * FROM diario_alunos ORDER BY turma_id, nome'),
       query('SELECT * FROM diario_aulas ORDER BY turma_id, uc_codigo, semestre, data'),
       query('SELECT * FROM diario_chamadas ORDER BY turma_id, uc_codigo, semestre, id'),
       query('SELECT * FROM diario_notas ORDER BY turma_id, uc_codigo, semestre, id'),
+      query('SELECT * FROM diario_avaliacoes ORDER BY turma_id, uc_codigo, semestre, ordem, id'),
+      query('SELECT * FROM diario_avaliacao_notas ORDER BY turma_id, uc_codigo, semestre, id'),
+      query('SELECT * FROM diario_ocorrencias ORDER BY turma_id, semestre, data DESC, id'),
     ]);
 
     const stamp = new Date().toISOString().slice(0, 10);
     const payload = {
       exportedAt: new Date().toISOString(),
       exportedBy: req.user.username,
-      version: 2,
+      version: 4,
       counts: {
         alunos: alunos.rows.length,
         aulas: aulas.rows.length,
         chamadas: chamadas.rows.length,
         notas: notas.rows.length,
+        avaliacoes: avaliacoes.rows.length,
+        avaliacaoNotas: avaliacaoNotas.rows.length,
+        ocorrencias: ocorrencias.rows.length,
       },
       data: {
         diario_alunos: alunos.rows,
         diario_aulas: aulas.rows,
         diario_chamadas: chamadas.rows,
         diario_notas: notas.rows,
+        diario_avaliacoes: avaliacoes.rows,
+        diario_avaliacao_notas: avaliacaoNotas.rows,
+        diario_ocorrencias: ocorrencias.rows,
       },
     };
 
