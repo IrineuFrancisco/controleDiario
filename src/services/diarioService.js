@@ -126,6 +126,13 @@ export const removeStudent = async (turmaId, studentId) => {
   return res.data || [];
 };
 
+export const importStudentsBatch = async ({ turmaId, students }) => {
+  return apiRequest('/students/import', {
+    method: 'POST',
+    body: JSON.stringify({ turmaId, students }),
+  });
+};
+
 // =====================================================================
 // AULAS / CONTEÚDOS
 // =====================================================================
@@ -154,6 +161,13 @@ export const saveLesson = async (lesson) => {
     body: JSON.stringify(lesson),
   });
   return res.data || [];
+};
+
+export const importLessonsBatch = async ({ turmaId, ucCodigo, semestre, lessons }) => {
+  return apiRequest('/lessons/import', {
+    method: 'POST',
+    body: JSON.stringify({ turmaId, ucCodigo, semestre, lessons }),
+  });
 };
 
 // =====================================================================
