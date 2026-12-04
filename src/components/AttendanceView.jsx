@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   Eraser,
   AlertTriangle,
+  FileWarning,
 } from 'lucide-react';
 import {
   calculateStudentAttendance,
@@ -24,8 +25,10 @@ const AttendanceView = ({
   lessons,
   attendanceMap,
   gradesMap,
+  occurrences = [],
   onSaveAttendanceBatch,
   onOpenGradesTab,
+  onQuickOccurrence,
 }) => {
   const [mode, setMode] = useState('daily'); // 'daily' | 'matrix'
   const [search, setSearch] = useState('');
@@ -225,6 +228,28 @@ const AttendanceView = ({
                 <Eraser className="w-3.5 h-3.5" />
                 Limpar Dia
               </button>
+              {onQuickOccurrence && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onQuickOccurrence({
+                      mode: 'new-general',
+                      data: selectedLesson.data,
+                      ucCodigo: uc.codigo,
+                    })
+                  }
+                  title="Registrar uma ocorrência ou comunicação geral para esta data"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition-colors"
+                >
+                  <FileWarning className="w-3.5 h-3.5" />
+                  Ocorrência do Dia
+                  {occurrences.filter((o) => o.data === selectedLesson.data).length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black">
+                      {occurrences.filter((o) => o.data === selectedLesson.data).length}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           </div>
 

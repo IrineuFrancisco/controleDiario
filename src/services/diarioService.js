@@ -255,6 +255,45 @@ export const importGradesBatch = async ({ turmaId, ucCodigo, semestre, entries }
   });
 };
 
+// =====================================================================
+// OCORRÊNCIAS (GERAIS DA TURMA E INDIVIDUAIS POR ALUNO)
+// =====================================================================
+export const loadOccurrences = async (turmaId, semestre) => {
+  const params = new URLSearchParams({
+    turmaId,
+    semestre: String(semestre),
+  });
+  const res = await apiRequest(`/occurrences?${params.toString()}`);
+  return res.data || [];
+};
+
+export const createOccurrence = async (payload) => {
+  const res = await apiRequest('/occurrences', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res.data || [];
+};
+
+export const updateOccurrence = async (id, payload) => {
+  const res = await apiRequest(`/occurrences/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return res.data || [];
+};
+
+export const deleteOccurrence = async ({ id, turmaId, semestre }) => {
+  const params = new URLSearchParams({
+    turmaId,
+    semestre: String(semestre),
+  });
+  const res = await apiRequest(`/occurrences/${encodeURIComponent(id)}?${params.toString()}`, {
+    method: 'DELETE',
+  });
+  return res.data || [];
+};
+
 export const getBackupDownloadUrl = () => `${API_BASE}/backup`;
 
 // =====================================================================

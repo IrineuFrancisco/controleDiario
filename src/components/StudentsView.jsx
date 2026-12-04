@@ -11,6 +11,7 @@ import {
   Laptop,
   CheckCircle2,
   AlertCircle,
+  FileWarning,
 } from 'lucide-react';
 import { calculateStudentAttendance } from '../data/academico2027';
 import { downloadCSV } from '../services/diarioService';
@@ -28,9 +29,11 @@ const StudentsView = ({
   students,
   lessons,
   attendanceMap,
+  occurrences = [],
   onSaveStudent,
   onRemoveStudent,
   onImportStudents,
+  onOpenStudentOccurrences,
 }) => {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
@@ -292,6 +295,35 @@ const StudentsView = ({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {onOpenStudentOccurrences && (() => {
+                        const count = occurrences.filter(
+                          (o) => o.tipo === 'ALUNO' && o.aluno_id === student.id,
+                        ).length;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenStudentOccurrences({
+                                mode: count > 0 ? 'filter-student' : 'new-student',
+                                alunoId: student.id,
+                              })
+                            }
+                            title={
+                              count > 0
+                                ? `Ver ${count} ocorrência(s) deste aluno`
+                                : 'Registrar ocorrência individual para este aluno'
+                            }
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold mr-1 transition-colors ${
+                              count > 0
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/60'
+                                : 'text-slate-400 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/40'
+                            }`}
+                          >
+                            <FileWarning className="w-3.5 h-3.5" />
+                            {count > 0 ? count : ''}
+                          </button>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={() => setEditing({ ...student })}
