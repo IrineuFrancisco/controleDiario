@@ -248,7 +248,7 @@ const OccurrencesView = ({
   const modalCategories = editing?.tipo === 'ALUNO' ? STUDENT_CATEGORIES : GENERAL_CATEGORIES;
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {notice && (
         <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-800 dark:text-emerald-200 font-semibold flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
