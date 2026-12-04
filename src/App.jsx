@@ -22,8 +22,10 @@ import {
   loadStudents,
   saveStudent,
   removeStudent,
+  importStudentsBatch,
   loadAllTurmaLessons,
   saveLesson,
+  importLessonsBatch,
   loadAttendance,
   saveAttendanceBatch,
   loadGrades,
@@ -194,6 +196,27 @@ const App = () => {
     }
   };
 
+  const handleImportLessons = async (importedLessons) => {
+    try {
+      const res = await importLessonsBatch({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        lessons: importedLessons,
+      });
+      setAllUcLessons((prev) => ({
+        ...prev,
+        [currentUc.codigo]: res.data || [],
+      }));
+      return res.summary;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        setApiError(err.message || 'Erro ao importar conteúdos.');
+      }
+      throw err;
+    }
+  };
+
   const handleSaveStudent = async (student) => {
     try {
       const updated = await saveStudent(student);
@@ -202,6 +225,22 @@ const App = () => {
       if (!handleAuthError(err)) {
         setApiError(err.message || 'Erro ao salvar aluno.');
       }
+    }
+  };
+
+  const handleImportStudents = async (importedStudents) => {
+    try {
+      const res = await importStudentsBatch({
+        turmaId,
+        students: importedStudents,
+      });
+      setStudents(res.data || []);
+      return res.summary;
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        setApiError(err.message || 'Erro ao importar alunos.');
+      }
+      throw err;
     }
   };
 
@@ -655,6 +694,7 @@ const App = () => {
                 semestre={semestre}
                 lessons={currentLessons}
                 onSaveLesson={handleSaveLesson}
+                onImportLessons={handleImportLessons}
               />
             )}
 
@@ -667,6 +707,7 @@ const App = () => {
                 attendanceMap={attendanceMap}
                 onSaveStudent={handleSaveStudent}
                 onRemoveStudent={handleRemoveStudent}
+                onImportStudents={handleImportStudents}
               />
             )}
           </>
