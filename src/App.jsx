@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   Award,
   BookOpen,
+  FileWarning,
   Users,
   Server,
   Download,
@@ -36,6 +37,10 @@ import {
   copyAssessments,
   saveAssessmentScore,
   importGradesBatch,
+  loadOccurrences,
+  createOccurrence,
+  updateOccurrence,
+  deleteOccurrence,
   getBackupDownloadUrl,
 } from './services/diarioService';
 import LoginView from './components/LoginView';
@@ -43,6 +48,7 @@ import DashboardView from './components/DashboardView';
 import AttendanceView from './components/AttendanceView';
 import GradesView from './components/GradesView';
 import LessonPlanView from './components/LessonPlanView';
+import OccurrencesView from './components/OccurrencesView';
 import StudentsView from './components/StudentsView';
 
 const validateStrongPassword = (pwd) => {
@@ -80,6 +86,8 @@ const App = () => {
     finalGrades: {},
     data: {},
   });
+  const [occurrences, setOccurrences] = useState([]);
+  const [occurrenceIntent, setOccurrenceIntent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -138,16 +146,18 @@ const App = () => {
     setLoading(true);
     setApiError('');
     try {
-      const [studentsRes, lessonsByUc, attMap, grBundle] = await Promise.all([
+      const [studentsRes, lessonsByUc, attMap, grBundle, occList] = await Promise.all([
         loadStudents(turmaId),
         loadAllTurmaLessons(turmaId, semestre),
         loadAttendance(turmaId, currentUc.codigo, semestre),
         loadGrades(turmaId, currentUc.codigo, semestre),
+        loadOccurrences(turmaId, semestre),
       ]);
       setStudents(studentsRes.data);
       setAllUcLessons(lessonsByUc);
       setAttendanceMap(attMap);
       setGradesBundle(grBundle);
+      setOccurrences(occList);
     } catch (err) {
       if (!handleAuthError(err)) {
         setApiError(err.message || 'Erro ao carregar dados do servidor.');
@@ -269,6 +279,53 @@ const App = () => {
       handleAuthError(err);
       throw err;
     }
+  };
+
+  const handleCreateOccurrence = async (payload) => {
+    try {
+      const updated = await createOccurrence({
+        turmaId,
+        semestre,
+        ...payload,
+      });
+      setOccurrences(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleUpdateOccurrence = async (id, payload) => {
+    try {
+      const updated = await updateOccurrence(id, {
+        turmaId,
+        semestre,
+        ...payload,
+      });
+      setOccurrences(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleDeleteOccurrence = async (id) => {
+    try {
+      const updated = await deleteOccurrence({
+        id,
+        turmaId,
+        semestre,
+      });
+      setOccurrences(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleOpenOccurrenceShortcut = (intent) => {
+    setOccurrenceIntent(intent);
+    setActiveTab('occurrences');
   };
 
   const handleSaveLesson = async (lesson) => {
@@ -683,6 +740,7 @@ const App = () => {
                 { id: 'attendance', label: 'Chamada', icon: ClipboardCheck },
                 { id: 'grades', label: 'Notas', icon: Award },
                 { id: 'lessons', label: 'Conteúdos', icon: BookOpen },
+                { id: 'occurrences', label: 'Ocorrências', icon: FileWarning },
                 { id: 'students', label: 'Alunos', icon: Users },
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -772,8 +830,10 @@ const App = () => {
                 lessons={currentLessons}
                 attendanceMap={attendanceMap}
                 gradesMap={gradesBundle.data}
+                occurrences={occurrences}
                 onSaveAttendanceBatch={handleSaveAttendanceBatch}
                 onOpenGradesTab={() => setActiveTab('grades')}
+                onQuickOccurrence={handleOpenOccurrenceShortcut}
               />
             )}
 
@@ -806,6 +866,21 @@ const App = () => {
               />
             )}
 
+            {activeTab === 'occurrences' && (
+              <OccurrencesView
+                turma={turma}
+                uc={currentUc}
+                semestre={semestre}
+                students={students}
+                occurrences={occurrences}
+                initialIntent={occurrenceIntent}
+                onClearInitialIntent={() => setOccurrenceIntent(null)}
+                onCreateOccurrence={handleCreateOccurrence}
+                onUpdateOccurrence={handleUpdateOccurrence}
+                onDeleteOccurrence={handleDeleteOccurrence}
+              />
+            )}
+
             {activeTab === 'students' && (
               <StudentsView
                 turma={turma}
@@ -813,9 +888,11 @@ const App = () => {
                 students={students}
                 lessons={currentLessons}
                 attendanceMap={attendanceMap}
+                occurrences={occurrences}
                 onSaveStudent={handleSaveStudent}
                 onRemoveStudent={handleRemoveStudent}
                 onImportStudents={handleImportStudents}
+                onOpenStudentOccurrences={handleOpenOccurrenceShortcut}
               />
             )}
           </>
