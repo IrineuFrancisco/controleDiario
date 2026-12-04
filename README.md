@@ -15,7 +15,7 @@ Sistema web full-stack (**React + Vite + Express + PostgreSQL + JWT + Docker Com
   - `helmet` com **CSP restritiva**, `HSTS`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` e proteção **CSRF** por validação de `Origin`/`Referer`.
   - **Trilha de auditoria (`diario_audit_log`)** para logins, falhas, trocas de senha, alterações de alunos e downloads de backup.
   - **Sem modo offline**: o frontend nunca exibe dados sem sessão autenticada no servidor.
-  - **Containers isolados**: app roda como usuário não-root (`node`), filesystem `read_only`, `cap_drop: ALL`, `no-new-privileges`, porta exposta apenas em `127.0.0.1:3001`, e PostgreSQL sem porta exposta para o host.
+  - **Containers isolados**: app roda como usuário não-root (`node`), filesystem `read_only`, `cap_drop: ALL`, `no-new-privileges`, porta exposta apenas em `127.0.0.1:3000`, e PostgreSQL sem porta exposta para o host.
 
 ## Como executar com Docker Compose (Local ou OCI)
 
@@ -37,7 +37,7 @@ Sistema web full-stack (**React + Vite + Express + PostgreSQL + JWT + Docker Com
 
 3. Verifique a saúde da aplicação:
    ```bash
-   curl http://127.0.0.1:3001/api/health
+   curl http://127.0.0.1:3000/api/health
    ```
 
 ## Migrar dados do antigo SQLite (`data/diario.db`)

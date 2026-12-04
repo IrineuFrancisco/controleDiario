@@ -33,11 +33,11 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       HOST: 0.0.0.0
-      PORT: 3001
+      PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-diario_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-diario_senai}
     ports:
       # Bind restrito a localhost (somente o Nginx local acessa o container)
-      - "127.0.0.1:${PORT:-3001}:3001"
+      - "127.0.0.1:${PORT:-3000}:3000"
     read_only: true
     tmpfs:
       - /tmp
