@@ -25,7 +25,7 @@ const AttendanceView = ({
   attendanceMap,
   gradesMap,
   onSaveAttendanceBatch,
-  onSaveGrade,
+  onOpenGradesTab,
 }) => {
   const [mode, setMode] = useState('daily'); // 'daily' | 'matrix'
   const [search, setSearch] = useState('');
@@ -379,15 +379,20 @@ const AttendanceView = ({
                         </span>
                       </td>
                       <td className="px-2 py-1.5 text-center">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={gradesMap[student.id] ?? ''}
-                          onChange={(e) => onSaveGrade(student.id, e.target.value)}
-                          placeholder="—"
-                          className="w-12 text-center text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
+                        <button
+                          type="button"
+                          onClick={onOpenGradesTab}
+                          title="Nota final calculada automaticamente. Clique para gerenciar na aba Notas."
+                          className={`inline-flex items-center justify-center min-w-[2.5rem] px-2 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
+                            gradesMap[student.id] === undefined || gradesMap[student.id] === ''
+                              ? 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700'
+                              : Number(gradesMap[student.id]) >= 50
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-900/60'
+                                : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-900/60'
+                          }`}
+                        >
+                          {gradesMap[student.id] ?? '—'}
+                        </button>
                       </td>
                       <td className="px-2 py-2 text-center font-mono font-bold">
                         {stats.pctPrevisto.toFixed(0)}%

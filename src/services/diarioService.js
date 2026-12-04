@@ -192,7 +192,7 @@ export const saveAttendanceBatch = async ({ turmaId, ucCodigo, semestre, entries
 };
 
 // =====================================================================
-// NOTAS
+// NOTAS E AVALIAÇÕES PONDERADAS
 // =====================================================================
 export const loadGrades = async (turmaId, ucCodigo, semestre) => {
   const params = new URLSearchParams({
@@ -201,15 +201,58 @@ export const loadGrades = async (turmaId, ucCodigo, semestre) => {
     semestre: String(semestre),
   });
   const res = await apiRequest(`/grades?${params.toString()}`);
-  return res.data || {};
+  return {
+    assessments: res.assessments || [],
+    scores: res.scores || {},
+    finalGrades: res.finalGrades || {},
+    data: res.data || {},
+  };
 };
 
-export const saveGrade = async ({ turmaId, ucCodigo, semestre, alunoId, nota }) => {
-  const res = await apiRequest('/grades', {
-    method: 'PUT',
-    body: JSON.stringify({ turmaId, ucCodigo, semestre, alunoId, nota }),
+export const createAssessment = async (payload) => {
+  return apiRequest('/grades/assessments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
-  return res.data || {};
+};
+
+export const updateAssessment = async (id, payload) => {
+  return apiRequest(`/grades/assessments/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteAssessment = async ({ id, turmaId, ucCodigo, semestre }) => {
+  const params = new URLSearchParams({
+    turmaId,
+    ucCodigo,
+    semestre: String(semestre),
+  });
+  return apiRequest(`/grades/assessments/${encodeURIComponent(id)}?${params.toString()}`, {
+    method: 'DELETE',
+  });
+};
+
+export const copyAssessments = async (payload) => {
+  return apiRequest('/grades/assessments/copy', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const saveAssessmentScore = async ({ turmaId, ucCodigo, semestre, avaliacaoId, alunoId, nota }) => {
+  return apiRequest('/grades/score', {
+    method: 'PUT',
+    body: JSON.stringify({ turmaId, ucCodigo, semestre, avaliacaoId, alunoId, nota }),
+  });
+};
+
+export const importGradesBatch = async ({ turmaId, ucCodigo, semestre, entries }) => {
+  return apiRequest('/grades/import', {
+    method: 'POST',
+    body: JSON.stringify({ turmaId, ucCodigo, semestre, entries }),
+  });
 };
 
 export const getBackupDownloadUrl = () => `${API_BASE}/backup`;

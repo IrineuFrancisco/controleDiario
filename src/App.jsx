@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   BarChart3,
   ClipboardCheck,
+  Award,
   BookOpen,
   Users,
   Server,
@@ -29,12 +30,18 @@ import {
   loadAttendance,
   saveAttendanceBatch,
   loadGrades,
-  saveGrade,
+  createAssessment,
+  updateAssessment,
+  deleteAssessment,
+  copyAssessments,
+  saveAssessmentScore,
+  importGradesBatch,
   getBackupDownloadUrl,
 } from './services/diarioService';
 import LoginView from './components/LoginView';
 import DashboardView from './components/DashboardView';
 import AttendanceView from './components/AttendanceView';
+import GradesView from './components/GradesView';
 import LessonPlanView from './components/LessonPlanView';
 import StudentsView from './components/StudentsView';
 
@@ -67,7 +74,12 @@ const App = () => {
   const [students, setStudents] = useState([]);
   const [allUcLessons, setAllUcLessons] = useState({});
   const [attendanceMap, setAttendanceMap] = useState({});
-  const [gradesMap, setGradesMap] = useState({});
+  const [gradesBundle, setGradesBundle] = useState({
+    assessments: [],
+    scores: {},
+    finalGrades: {},
+    data: {},
+  });
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -126,7 +138,7 @@ const App = () => {
     setLoading(true);
     setApiError('');
     try {
-      const [studentsRes, lessonsByUc, attMap, grMap] = await Promise.all([
+      const [studentsRes, lessonsByUc, attMap, grBundle] = await Promise.all([
         loadStudents(turmaId),
         loadAllTurmaLessons(turmaId, semestre),
         loadAttendance(turmaId, currentUc.codigo, semestre),
@@ -135,7 +147,7 @@ const App = () => {
       setStudents(studentsRes.data);
       setAllUcLessons(lessonsByUc);
       setAttendanceMap(attMap);
-      setGradesMap(grMap);
+      setGradesBundle(grBundle);
     } catch (err) {
       if (!handleAuthError(err)) {
         setApiError(err.message || 'Erro ao carregar dados do servidor.');
@@ -165,20 +177,97 @@ const App = () => {
     }
   };
 
-  const handleSaveGrade = async (alunoId, nota) => {
+  const handleCreateAssessment = async (payload) => {
     try {
-      const updatedMap = await saveGrade({
+      const updated = await createAssessment({
         turmaId,
         ucCodigo: currentUc.codigo,
         semestre,
+        ...payload,
+      });
+      setGradesBundle(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleUpdateAssessment = async (id, payload) => {
+    try {
+      const updated = await updateAssessment(id, {
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        ...payload,
+      });
+      setGradesBundle(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleDeleteAssessment = async (id) => {
+    try {
+      const updated = await deleteAssessment({
+        id,
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+      });
+      setGradesBundle(updated);
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleCopyAssessments = async (source) => {
+    try {
+      const updated = await copyAssessments({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        ...source,
+      });
+      setGradesBundle(updated);
+      return updated;
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleSaveAssessmentScore = async (avaliacaoId, alunoId, nota) => {
+    try {
+      const updated = await saveAssessmentScore({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        avaliacaoId,
         alunoId,
         nota,
       });
-      setGradesMap(updatedMap);
+      setGradesBundle(updated);
     } catch (err) {
-      if (!handleAuthError(err)) {
-        setApiError(err.message || 'Erro ao salvar nota.');
-      }
+      handleAuthError(err);
+      throw err;
+    }
+  };
+
+  const handleImportGrades = async (entries) => {
+    try {
+      const updated = await importGradesBatch({
+        turmaId,
+        ucCodigo: currentUc.codigo,
+        semestre,
+        entries,
+      });
+      setGradesBundle(updated);
+      return updated;
+    } catch (err) {
+      handleAuthError(err);
+      throw err;
     }
   };
 
@@ -592,6 +681,7 @@ const App = () => {
               {[
                 { id: 'dashboard', label: 'Carga Horária', icon: BarChart3 },
                 { id: 'attendance', label: 'Chamada', icon: ClipboardCheck },
+                { id: 'grades', label: 'Notas', icon: Award },
                 { id: 'lessons', label: 'Conteúdos', icon: BookOpen },
                 { id: 'students', label: 'Alunos', icon: Users },
               ].map((tab) => {
@@ -681,9 +771,27 @@ const App = () => {
                 students={students}
                 lessons={currentLessons}
                 attendanceMap={attendanceMap}
-                gradesMap={gradesMap}
+                gradesMap={gradesBundle.data}
                 onSaveAttendanceBatch={handleSaveAttendanceBatch}
-                onSaveGrade={handleSaveGrade}
+                onOpenGradesTab={() => setActiveTab('grades')}
+              />
+            )}
+
+            {activeTab === 'grades' && (
+              <GradesView
+                turma={turma}
+                uc={currentUc}
+                semestre={semestre}
+                students={students}
+                lessons={currentLessons}
+                attendanceMap={attendanceMap}
+                gradesBundle={gradesBundle}
+                onCreateAssessment={handleCreateAssessment}
+                onUpdateAssessment={handleUpdateAssessment}
+                onDeleteAssessment={handleDeleteAssessment}
+                onCopyAssessments={handleCopyAssessments}
+                onSaveScore={handleSaveAssessmentScore}
+                onImportGrades={handleImportGrades}
               />
             )}
 
