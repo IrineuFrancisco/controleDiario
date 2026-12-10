@@ -8,6 +8,7 @@ import {
   Eraser,
   AlertTriangle,
   FileWarning,
+  Mail,
 } from 'lucide-react';
 import {
   calculateStudentAttendance,
@@ -16,6 +17,7 @@ import {
   getWeekdayShort,
 } from '../data/academico2027';
 import { downloadCSV } from '../services/diarioService';
+import NotifyAbsencesModal from './NotifyAbsencesModal';
 
 const AttendanceView = ({
   turma,
@@ -32,6 +34,7 @@ const AttendanceView = ({
 }) => {
   const [mode, setMode] = useState('daily'); // 'daily' | 'matrix'
   const [search, setSearch] = useState('');
+  const [showNotifyModal, setShowNotifyModal] = useState(false);
 
   const classLessons = useMemo(
     () => lessons.filter((l) => l.status !== 'FERIADO' && Number(l.qtd_aulas) > 0),
@@ -250,6 +253,15 @@ const AttendanceView = ({
                   )}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setShowNotifyModal(true)}
+                title="Visualizar faltas desta aula e enviar notificações por e-mail"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Notificar Faltas
+              </button>
             </div>
           </div>
 
@@ -467,6 +479,16 @@ const AttendanceView = ({
             </table>
           </div>
         </div>
+      )}
+
+      {showNotifyModal && selectedLesson && (
+        <NotifyAbsencesModal
+          turma={turma}
+          uc={uc}
+          semestre={semestre}
+          lesson={selectedLesson}
+          onClose={() => setShowNotifyModal(false)}
+        />
       )}
     </div>
   );

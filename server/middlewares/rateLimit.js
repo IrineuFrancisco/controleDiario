@@ -30,3 +30,12 @@ export const refreshRateLimiter = rateLimit({
   keyGenerator: (req) => getClientIp(req),
   message: { error: 'Muitas renovações de sessão. Tente novamente em breve.' },
 });
+
+export const notificationSendRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => getClientIp(req),
+  message: { error: 'Limite de disparos de notificação atingido. Aguarde alguns minutos.' },
+});

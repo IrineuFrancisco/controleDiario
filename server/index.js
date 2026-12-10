@@ -18,7 +18,9 @@ import lessonsRoutes from './routes/lessons.js';
 import attendanceRoutes from './routes/attendance.js';
 import gradesRoutes from './routes/grades.js';
 import occurrencesRoutes from './routes/occurrences.js';
+import notificationsRoutes from './routes/notifications.js';
 import backupRoutes from './routes/backup.js';
+import { startDailyNotificationScheduler } from './services/notifications.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -83,6 +85,7 @@ app.use('/api/lessons', requireAuth, requirePasswordChanged, lessonsRoutes);
 app.use('/api/attendance', requireAuth, requirePasswordChanged, attendanceRoutes);
 app.use('/api/grades', requireAuth, requirePasswordChanged, gradesRoutes);
 app.use('/api/occurrences', requireAuth, requirePasswordChanged, occurrencesRoutes);
+app.use('/api/notifications', requireAuth, requirePasswordChanged, notificationsRoutes);
 app.use('/api/backup', requireAuth, requirePasswordChanged, backupRoutes);
 
 // 404 para rotas /api/* desconhecidas
@@ -127,6 +130,7 @@ const start = async () => {
     console.log(
       `  Filtro IP:    ${env.allowedIps.length ? env.allowedIps.join(', ') : 'Desativado (proteção via Cloudflare Access)'}`,
     );
+    startDailyNotificationScheduler();
     console.log('==============================================================\n');
   });
 
