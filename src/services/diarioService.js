@@ -294,6 +294,40 @@ export const deleteOccurrence = async ({ id, turmaId, semestre }) => {
   return res.data || [];
 };
 
+// =====================================================================
+// NOTIFICAÇÕES DE FALTAS POR E-MAIL
+// =====================================================================
+export const getNotificationStatus = async () => {
+  return apiRequest('/notifications/status');
+};
+
+export const previewLessonNotifications = async ({ turmaId, ucCodigo, semestre, aulaId }) => {
+  const params = new URLSearchParams({
+    turmaId,
+    ucCodigo,
+    semestre: String(semestre),
+    aulaId,
+  });
+  return apiRequest(`/notifications/preview?${params.toString()}`);
+};
+
+export const sendLessonNotifications = async ({ turmaId, ucCodigo, semestre, aulaId, studentIds }) => {
+  return apiRequest('/notifications/send', {
+    method: 'POST',
+    body: JSON.stringify({ turmaId, ucCodigo, semestre, aulaId, studentIds }),
+  });
+};
+
+export const loadNotificationHistory = async ({ turmaId, ucCodigo, semestre }) => {
+  const params = new URLSearchParams({
+    turmaId,
+    ucCodigo,
+    semestre: String(semestre),
+  });
+  const res = await apiRequest(`/notifications/history?${params.toString()}`);
+  return res.data || [];
+};
+
 export const getBackupDownloadUrl = () => `${API_BASE}/backup`;
 
 // =====================================================================

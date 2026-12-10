@@ -16,6 +16,21 @@ const envSchema = z.object({
   COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   ALLOWED_IPS: z.string().default(''),
   DEFAULT_INSTRUCTOR_PASSWORD: z.string().min(6).default('Senai@2027!'),
+
+  // Notificações por e-mail (disabled | resend | smtp | mock)
+  MAIL_PROVIDER: z.enum(['disabled', 'resend', 'smtp', 'mock']).default('disabled'),
+  MAIL_FROM: z.string().default('Diário de Classe <noreply@localhost>'),
+  RESEND_API_KEY: z.string().default(''),
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z.string().default('false'),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+
+  NOTIFY_RISK_THRESHOLD_PCT: z.coerce.number().int().min(1).max(100).default(50),
+  NOTIFY_AUTO_ENABLED: z.string().default('false'),
+  NOTIFY_AUTO_HOUR: z.coerce.number().int().min(0).max(23).default(22),
+  NOTIFY_TIMEZONE: z.string().default('America/Sao_Paulo'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -57,4 +72,6 @@ export const env = {
   allowedIps: raw.ALLOWED_IPS.split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+  smtpSecure: String(raw.SMTP_SECURE).trim().toLowerCase() === 'true',
+  notifyAutoEnabled: String(raw.NOTIFY_AUTO_ENABLED).trim().toLowerCase() === 'true',
 };

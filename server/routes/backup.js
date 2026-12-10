@@ -8,21 +8,23 @@ const router = Router();
 // Exporta backup estruturado em JSON (excluindo hashes de senha e tokens)
 router.get('/', async (req, res, next) => {
   try {
-    const [alunos, aulas, chamadas, notas, avaliacoes, avaliacaoNotas, ocorrencias] = await Promise.all([
-      query('SELECT * FROM diario_alunos ORDER BY turma_id, nome'),
-      query('SELECT * FROM diario_aulas ORDER BY turma_id, uc_codigo, semestre, data'),
-      query('SELECT * FROM diario_chamadas ORDER BY turma_id, uc_codigo, semestre, id'),
-      query('SELECT * FROM diario_notas ORDER BY turma_id, uc_codigo, semestre, id'),
-      query('SELECT * FROM diario_avaliacoes ORDER BY turma_id, uc_codigo, semestre, ordem, id'),
-      query('SELECT * FROM diario_avaliacao_notas ORDER BY turma_id, uc_codigo, semestre, id'),
-      query('SELECT * FROM diario_ocorrencias ORDER BY turma_id, semestre, data DESC, id'),
-    ]);
+    const [alunos, aulas, chamadas, notas, avaliacoes, avaliacaoNotas, ocorrencias, notificacoes] =
+      await Promise.all([
+        query('SELECT * FROM diario_alunos ORDER BY turma_id, nome'),
+        query('SELECT * FROM diario_aulas ORDER BY turma_id, uc_codigo, semestre, data'),
+        query('SELECT * FROM diario_chamadas ORDER BY turma_id, uc_codigo, semestre, id'),
+        query('SELECT * FROM diario_notas ORDER BY turma_id, uc_codigo, semestre, id'),
+        query('SELECT * FROM diario_avaliacoes ORDER BY turma_id, uc_codigo, semestre, ordem, id'),
+        query('SELECT * FROM diario_avaliacao_notas ORDER BY turma_id, uc_codigo, semestre, id'),
+        query('SELECT * FROM diario_ocorrencias ORDER BY turma_id, semestre, data DESC, id'),
+        query('SELECT * FROM diario_notificacoes ORDER BY created_at DESC, id'),
+      ]);
 
     const stamp = new Date().toISOString().slice(0, 10);
     const payload = {
       exportedAt: new Date().toISOString(),
       exportedBy: req.user.username,
-      version: 4,
+      version: 5,
       counts: {
         alunos: alunos.rows.length,
         aulas: aulas.rows.length,
@@ -31,6 +33,7 @@ router.get('/', async (req, res, next) => {
         avaliacoes: avaliacoes.rows.length,
         avaliacaoNotas: avaliacaoNotas.rows.length,
         ocorrencias: ocorrencias.rows.length,
+        notificacoes: notificacoes.rows.length,
       },
       data: {
         diario_alunos: alunos.rows,
@@ -40,6 +43,7 @@ router.get('/', async (req, res, next) => {
         diario_avaliacoes: avaliacoes.rows,
         diario_avaliacao_notas: avaliacaoNotas.rows,
         diario_ocorrencias: ocorrencias.rows,
+        diario_notificacoes: notificacoes.rows,
       },
     };
 

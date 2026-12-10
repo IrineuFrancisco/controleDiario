@@ -163,6 +163,35 @@ export const initDatabase = async () => {
       ON diario_ocorrencias (turma_id, semestre, data DESC);
     CREATE INDEX IF NOT EXISTS idx_diario_ocorrencias_aluno
       ON diario_ocorrencias (aluno_id, data DESC);
+
+    CREATE TABLE IF NOT EXISTS diario_notificacoes (
+      id TEXT PRIMARY KEY,
+      aula_id TEXT NOT NULL REFERENCES diario_aulas(id) ON DELETE CASCADE,
+      aluno_id TEXT NOT NULL REFERENCES diario_alunos(id) ON DELETE CASCADE,
+      turma_id TEXT NOT NULL,
+      uc_codigo TEXT NOT NULL,
+      semestre INTEGER NOT NULL,
+      data_aula TEXT NOT NULL,
+      canal TEXT NOT NULL DEFAULT 'email',
+      destinatario TEXT NOT NULL,
+      faltas_dia INTEGER NOT NULL,
+      faltas_acumuladas INTEGER NOT NULL,
+      limite_faltas INTEGER NOT NULL,
+      pct_limite_usado INTEGER NOT NULL,
+      nivel_risco TEXT NOT NULL DEFAULT 'ATENCAO',
+      modo_disparo TEXT NOT NULL DEFAULT 'MANUAL',
+      status TEXT NOT NULL,
+      provider TEXT NOT NULL DEFAULT '',
+      provider_message_id TEXT NOT NULL DEFAULT '',
+      erro TEXT NOT NULL DEFAULT '',
+      enviado_por TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_diario_notificacoes_aula
+      ON diario_notificacoes (aula_id, aluno_id, status);
+    CREATE INDEX IF NOT EXISTS idx_diario_notificacoes_uc
+      ON diario_notificacoes (turma_id, uc_codigo, semestre, created_at DESC);
   `);
 
   // Seed inicial de instrutores caso a tabela esteja vazia
