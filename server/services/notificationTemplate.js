@@ -73,7 +73,7 @@ export const buildAbsenceEmail = ({
     `- Margem restante: ${restantes} aula(s)`,
     `- Frequência prevista atual: ${pctPresencaPrevista.toFixed(1)}% (mínimo obrigatório: 75%)`,
     '',
-    'Caso possua atestado médico ou justificativa formal, entregue-o na secretaria ou ao instrutor responsável.',
+    'Caso você tenha atestado médico ou justificativa formal, envie-o pelo formulário Envio de justificativa de ausência (https://forms.gle/1Uys3EZ2hQMdwehh7) e entregue-o a uma das inspetoras do SESI.',
     '',
     'Mensagem automática do Diário de Classe.',
   ].join('\n');
@@ -124,7 +124,9 @@ export const buildAbsenceEmail = ({
       </div>
 
       <p style="font-size:12px;line-height:1.6;color:#6B7280;margin:18px 0 0;">
-        Caso você tenha <strong>atestado médico</strong> ou justificativa formal, entregue-o na secretaria ou ao instrutor responsável para atualização do registro.
+        Caso você tenha <strong>atestado médico</strong> ou justificativa formal, envie-o pelo formulário
+        <a href="https://forms.gle/1Uys3EZ2hQMdwehh7" target="_blank" rel="noopener noreferrer" style="color:#E30613;font-weight:700;text-decoration:underline;">Envio de justificativa de ausência</a>
+        e entregue-o a uma das inspetoras do SESI.
       </p>
     </div>
 
